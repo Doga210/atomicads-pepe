@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>AtomicAds — لوحة الأدمن</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0B0F0D; --panel:#131A16; --panel2:#0F1512;
+    --line:rgba(255,255,255,0.10); --line2:rgba(255,255,255,0.05);
+    --text:#FFFFFF; --muted:#7C9186; --muted2:#9FB3AA;
+    --green:#3FFF6B; --amber:#F5B942; --red:#FF4D6D; --teal:#00D9C0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif; min-height:100vh;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .heading{font-family:'Space Grotesk',sans-serif;}
+  .wrap{max-width:480px; margin:0 auto; min-height:100vh; position:relative; padding-bottom:84px;}
+
+  /* ---------- LOGIN ---------- */
+  #loginScreen{
+    display:flex; flex-direction:column; justify-content:center;
+    min-height:100vh; padding:32px 24px;
+  }
+  .logo-row{display:flex; align-items:center; gap:8px; justify-content:center; margin-bottom:28px;}
+  .logo-emoji{width:44px;height:44px;border-radius:999px;background:var(--green);
+    display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .logo-text{font-size:20px; font-weight:700;}
+  .logo-text span{color:var(--green);}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;}
+  .field input{
+    width:100%; padding:13px 14px; border-radius:12px;
+    background:var(--panel); border:1px solid var(--line); color:var(--text);
+    font-size:14px; outline:none; font-family:'Inter',sans-serif;
+  }
+  .field input:focus{border-color:var(--green);}
+  .btn-primary{
+    width:100%; padding:14px; border-radius:12px; border:none;
+    background:var(--green); color:#0B0F0D; font-weight:700; font-size:14.5px;
+    cursor:pointer; margin-top:6px;
+  }
+  .btn-primary:disabled{opacity:.6; cursor:default;}
+  .error-box{
+    background:rgba(255,77,109,.1); border:1px solid rgba(255,77,109,.3);
+    color:var(--red); font-size:12.5px; padding:10px 12px; border-radius:10px; margin-bottom:14px;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:16px 20px 4px;}
+  .topbar .logo-text{font-size:14px;}
+  .icon-btn{
+    width:32px;height:32px;border-radius:999px; background:rgba(255,255,255,.05);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; color:var(--muted); font-size:14px;
+  }
+
+  /* ---------- STAT CARDS ---------- */
+  .stat-row{display:flex; gap:10px; flex-wrap:wrap; padding:0 20px; margin:12px 0;}
+  .stat-card{
+    flex:1; min-width:140px; background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:16px;
+  }
+  .stat-icon{width:36px;height:36px;border-radius:12px; display:flex; align-items:center;justify-content:center; margin-bottom:12px; font-size:16px;}
+  .stat-value{font-size:24px; font-weight:700; line-height:1;}
+  .stat-label{font-size:12px; color:var(--muted); margin-top:6px;}
+
+  /* ---------- GENERIC ---------- */
+  .page{padding:20px 20px 24px;}
+  .page h1{font-size:20px; font-weight:700; margin:0 0 4px;}
+  .page .sub{font-size:13px; color:var(--muted); margin-bottom:16px;}
+
+  .search-box{
+    display:flex; align-items:center; gap:8px; background:var(--panel);
+    border:1px solid var(--line); border-radius:12px; padding:11px 14px; margin-bottom:14px;
+  }
+  .search-box input{
+    flex:1; background:none; border:none; outline:none; color:var(--text); font-size:14px;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .search-box input::placeholder{color:var(--muted);}
+
+  .filters{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;}
+  .filter-btn{
+    padding:7px 13px; border-radius:999px; font-size:12.5px; border:1px solid var(--line);
+    background:rgba(255,255,255,.03); color:var(--muted2); cursor:pointer;
+  }
+  .filter-btn.active{background:var(--green); color:#0B0F0D; border-color:var(--green); font-weight:600;}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px;}
+  .card-top{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
+  .card-title{font-size:14px; font-weight:600;}
+  .card-id{font-size:11px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-top:2px;}
+
+  .pill{
+    font-size:11px; font-family:'JetBrains Mono',monospace; padding:2px 9px; border-radius:999px;
+    border:1px solid var(--line); white-space:nowrap;
+  }
+  .pill-green{background:rgba(63,255,107,.1); color:var(--green); border-color:rgba(63,255,107,.3);}
+  .pill-amber{background:rgba(245,185,66,.1); color:var(--amber); border-color:rgba(245,185,66,.3);}
+  .pill-red{background:rgba(255,77,109,.1); color:var(--red); border-color:rgba(255,77,109,.3);}
+  .pill-teal{background:rgba(0,217,192,.1); color:var(--teal); border-color:rgba(0,217,192,.3);}
+  .pill-default{background:rgba(255,255,255,.05); color:var(--muted2);}
+
+  .row-line{
+    display:flex; align-items:center; justify-content:space-between; margin-top:10px;
+    background:rgba(0,0,0,.3); border:1px solid var(--line2); border-radius:12px; padding:10px 13px;
+  }
+  .row-line .k{font-size:11.5px; color:var(--muted); font-family:'JetBrains Mono',monospace;}
+  .row-line .v{font-size:13.5px; font-family:'JetBrains Mono',monospace;}
+
+  .amount-row{display:flex; align-items:center; justify-content:space-between; margin-top:12px;}
+  .amount{font-size:19px; font-weight:700; color:var(--green); font-family:'JetBrains Mono',monospace;}
+
+  .btn-sm{
+    padding:9px 16px; border-radius:10px; border:none; font-size:12.5px; font-weight:600;
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+  }
+  .btn-confirm{background:var(--green); color:#0B0F0D;}
+  .btn-reject{background:rgba(255,77,109,.12); color:var(--red); border:1px solid rgba(255,77,109,.3);}
+  .btn-row{display:flex; gap:8px; margin-top:12px;}
+
+  .empty{text-align:center; color:var(--muted); font-size:12.5px; padding:36px 0;}
+
+  /* ---------- USER DETAIL SHEET ---------- */
+  .sheet-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:50;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .sheet-overlay.open{display:flex;}
+  .sheet{
+    width:100%; max-width:480px; background:var(--panel2); border-top:1px solid var(--line);
+    border-radius:20px 20px 0 0; padding:20px; max-height:85vh; overflow-y:auto;
+  }
+  .sheet-handle{width:40px;height:4px;background:var(--line); border-radius:99px; margin:0 auto 16px;}
+  .sheet-close{position:absolute; left:16px; top:16px;}
+
+  /* ---------- NAV ---------- */
+  .navbar{
+    position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto;
+    background:rgba(15,21,18,.97); backdrop-filter:blur(8px); border-top:1px solid var(--line);
+    display:flex; justify-content:space-around; padding:10px 8px 16px;
+  }
+  .nav-btn{
+    display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none;
+    cursor:pointer; color:var(--muted); font-family:'Inter',sans-serif; padding:4px 10px; position:relative;
+  }
+  .nav-btn.active{color:var(--green);}
+  .nav-btn .ic{font-size:18px;}
+  .nav-btn .lb{font-size:9.5px; font-weight:500;}
+  .nav-dot{position:absolute; top:-6px; width:4px; height:4px; border-radius:99px; background:var(--green);}
+
+  .loader{
+    display:flex; align-items:center; justify-content:center; padding:40px 0; color:var(--muted); font-size:13px;
+  }
+  .toast{
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%); z-index:60;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 18px;
+    font-size:13px; max-width:90%; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.4);
+    display:none;
+  }
+  .toast.show{display:block;}
+  .toast.err{border-color:rgba(255,77,109,.4); color:var(--red);}
+  .toast.ok{border-color:rgba(63,255,107,.4); color:var(--green);}
+
+  #appScreen{display:none;}
+  ::-webkit-scrollbar{width:0;height:0;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ============ LOGIN ============ -->
+  <div id="loginScreen">
+    <div class="logo-row">
+      <div class="logo-emoji">🐸</div>
+      <div class="logo-text">AtomicAds <span>Admin</span></div>
+    </div>
+
+    <div id="loginError" class="error-box" style="display:none;"></div>
+
+    <div class="field">
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="loginEmail" placeholder="admin@example.com" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()">دخول</button>
+  </div>
+
+  <!-- ============ APP ============ -->
+  <div id="appScreen">
+    <div class="topbar">
+      <div class="logo-row" style="margin:0;">
+        <div class="logo-emoji" style="width:28px;height:28px;font-size:14px;">🐸</div>
+        <div class="logo-text">AtomicAds <span>Admin</span></div>
+      </div>
+      <button class="icon-btn" onclick="doLogout()" title="خروج">⏻</button>
+    </div>
+
+    <div id="pageOverview"></div>
+    <div id="pageSearch" style="display:none;"></div>
+    <div id="pageWithdrawals" style="display:none;"></div>
+    <div id="pageCampaigns" style="display:none;"></div>
+
+    <div class="navbar">
+      <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+        <span class="ic">📊</span><span class="lb">نظرة عامة</span>
+      </button>
+      <button class="nav-btn" data-tab="search" onclick="switchTab('search')">
+        <span class="ic">🔍</span><span class="lb">المشتركون</span>
+      </button>
+      <button class="nav-btn" data-tab="withdrawals" onclick="switchTab('withdrawals')">
+        <span class="ic">↗️</span><span class="lb">السحوبات</span>
+      </button>
+      <button class="nav-btn" data-tab="campaigns" onclick="switchTab('campaigns')">
+        <span class="ic">📣</span><span class="lb">الحملات</span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- User detail sheet -->
+<div class="sheet-overlay" id="userSheetOverlay" onclick="if(event.target===this) closeUserSheet()">
+  <div class="sheet" style="position:relative;">
+    <button class="icon-btn sheet-close" onclick="closeUserSheet()">✕</button>
+    <div class="sheet-handle"></div>
+    <div id="userSheetContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIG ================= */
+const API_KEY = "AIzaSyB5k5VJZnW7o3irhPBCls_Uatp1LAm4zBQ";
+const PROJECT_ID = "atomicads-pepe";
+const AUTH_BASE = "https://identitytoolkit.googleapis.com/v1";
+const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+
+let idToken = null;
+let currentTab = "overview";
+
+/* ================= FIRESTORE REST HELPERS ================= */
+function fsValueToJs(value) {
+  if (value == null) return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("integerValue" in value) return parseInt(value.integerValue, 10);
+  if ("doubleValue" in value) return value.doubleValue;
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("nullValue" in value) return null;
+  if ("timestampValue" in value) return value.timestampValue;
+  if ("mapValue" in value) return fsDocToJs(value.mapValue.fields || {});
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(fsValueToJs);
+  return null;
+}
+function fsDocToJs(fields) {
+  const out = {};
+  for (const key in fields) out[key] = fsValueToJs(fields[key]);
+  return out;
+}
+function jsValueToFs(value) {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (typeof value === "string") return { stringValue: value };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "number") {
+    return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  }
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(jsValueToFs) } };
+  if (typeof value === "object") return { mapValue: { fields: jsObjToFs(value) } };
+  return { stringValue: String(value) };
+}
+function jsObjToFs(obj) {
+  const out = {};
+  for (const key in obj) out[key] = jsValueToFs(obj[key]);
+  return out;
+}
+async function restSignIn(email, password) {
+  const res = await fetch(`${AUTH_BASE}/accounts:signInWithPassword?key=${API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password, returnSecureToken: true }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "بيانات الدخول غير صحيحة");
+  return data;
+}
+async function restGetDoc(path) {
+  const res = await fetch(`${FIRESTORE_BASE}/${path}`, {
+    headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+  });
+  if (res.status === 404) return null;
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "فشل جلب البيانات");
+  return { id: path.split("/").pop(), ...fsDocToJs(data.fields || {}) };
+}
+async function restPatchDoc(path, obj, updateMask) {
+  let url = `${FIRESTORE_BASE}/${path}?`;
+  if (updateMask) url += updateMask.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}&`).join("");
+  const res = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+    },
+    body: JSON.stringify({ fields: jsObjToFs(obj) }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "فشل حفظ البيانات");
+  return data;
+}
+async function restListCollection(collectionName) {
+  let all = [];
+  let pageToken = null;
+  do {
+    let url = `${FIRESTORE_BASE}/${collectionName}?pageSize=300`;
+    if (pageToken) url += `&pageToken=${pageToken}`;
+    const res = await fetch(url, {
+      headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || "فشل جلب القائمة");
+    const docs = (data.documents || []).map((d) => ({
+      id: d.name.split("/").pop(),
+      ...fsDocToJs(d.fields || {}),
+    }));
+    all = all.concat(docs);
+    pageToken = data.nextPageToken || null;
+  } while (pageToken);
+  return all;
+}
+
+/* ================= UTIL ================= */
+function fmt(n) { return new Intl.NumberFormat("en-US").format(n || 0); }
+function showToast(msg, type = "ok") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  setTimeout(() => { t.className = "toast"; }, 3200);
+}
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function timeAgo(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "الآن";
+  if (mins < 60) return `قبل ${mins} دقيقة`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `قبل ${hrs} ساعة`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return "أمس";
+  return `قبل ${days} يوم`;
+}
+
+/* ================= AUTH ================= */
+async function doLogin() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass = document.getElementById("loginPass").value;
+  const btn = document.getElementById("loginBtn");
+  const errBox = document.getElementById("loginError");
+  errBox.style.display = "none";
+
+  if (!email || !pass) {
+    errBox.textContent = "يرجى إدخال البريد وكلمة المرور";
+    errBox.style.display = "block";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "جارٍ الدخول...";
+  try {
+    const result = await restSignIn(email, pass);
+    idToken = result.idToken;
+    sessionStorage.setItem("admin_idtoken", idToken);
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("appScreen").style.display = "block";
+    switchTab("overview");
+  } catch (e) {
+    errBox.textContent = e.message.includes("INVALID") ? "البريد أو كلمة المرور غير صحيحة" : e.message;
+    errBox.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "دخول";
+  }
+}
+function doLogout() {
+  idToken = null;
+  sessionStorage.removeItem("admin_idtoken");
+  document.getElementById("appScreen").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("loginPass").value = "";
+}
+
+/* ================= TABS ================= */
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.getElementById("pageOverview").style.display = tab === "overview" ? "block" : "none";
+  document.getElementById("pageSearch").style.display = tab === "search" ? "block" : "none";
+  document.getElementById("pageWithdrawals").style.display = tab === "withdrawals" ? "block" : "none";
+  document.getElementById("pageCampaigns").style.display = tab === "campaigns" ? "block" : "none";
+
+  if (tab === "overview") loadOverview();
+  if (tab === "search") loadSearch();
+  if (tab === "withdrawals") loadWithdrawals();
+  if (tab === "campaigns") loadCampaigns();
+}
+
+/* ================= OVERVIEW ================= */
+async function loadOverview() {
+  const el = document.getElementById("pageOverview");
+  el.innerHTML = `<div class="loader">جارٍ التحميل...</div>`;
+  try {
+    const users = await restListCollection("users");
+    const advertisers = users.filter(u => u.role === "advertiser").length;
+    const publishers = users.filter(u => u.role === "publisher").length;
+    const totalBalance = users.reduce((s, u) => s + (u.balance || 0), 0);
+
+    el.innerHTML = `
+      <div class="page" style="padding-top:8px;">
+        <h1>نظرة عامة</h1>
+        <p class="sub">إحصائيات المنصة اللحظية</p>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(63,255,107,.1);">👥</div>
+          <div class="stat-value">${fmt(users.length)}</div>
+          <div class="stat-label">إجمالي المشتركين</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(0,217,192,.1);">📣</div>
+          <div class="stat-value">${fmt(advertisers)}</div>
+          <div class="stat-label">المعلنون</div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,185,66,.1);">📡</div>
+          <div class="stat-value">${fmt(publishers)}</div>
+          <div class="stat-label">الناشرون</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(255,77,109,.1);">💰</div>
+          <div class="stat-value">${fmt(totalBalance)}</div>
+          <div class="stat-label">مجموع الأرصدة</div>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    el.innerHTML = `<div class="page"><div class="error-box">${escapeHtml(e.message)}</div></div>`;
+  }
+}
+
+/* ================= SEARCH / SUBSCRIBERS ================= */
+let allUsersCache = [];
+
+async function loadSearch() {
+  const el = document.getElementById("pageSearch");
+  el.innerHTML = `<div class="loader">جارٍ التحميل...</div>`;
+  try {
+    allUsersCache = await restListCollection("users");
+    renderSearch();
+  } catch (e) {
+    el.innerHTML = `<div class="page"><div class="error-box">${escapeHtml(e.message)}</div></div>`;
+  }
+}
+
+function renderSearch(filterRole = "all", query = "") {
+  const el = document.getElementById("pageSearch");
+  let list = allUsersCache;
+  if (filterRole !== "all") list = list.filter(u => u.role === filterRole);
+  if (query.trim()) {
+    const q = query.trim().toLowerCase();
+    list = list.filter(u =>
+      String(u.referralId || "").includes(q) ||
+      String(u.name || "").toLowerCase().includes(q) ||
+      String(u.email || "").toLowerCase().includes(q)
+    );
+  }
+
+  el.innerHTML = `
+    <div class="page" style="padding-top:8px;">
+      <h1>المشتركون</h1>
+      <p class="sub">ابحث بمعرّف الإحالة أو الاسم أو البريد</p>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="ابحث بـ ID / الاسم / البريد..." value="${escapeHtml(query)}" />
+      </div>
+      <div class="filters">
+        <button class="filter-btn ${filterRole==='all'?'active':''}" data-role="all">الكل</button>
+        <button class="filter-btn ${filterRole==='advertiser'?'active':''}" data-role="advertiser">معلنون</button>
+        <button class="filter-btn ${filterRole==='publisher'?'active':''}" data-role="publisher">ناشرون</button>
+      </div>
+      <div id="usersList"></div>
+    </div>
+  `;
+
+  const listEl = document.getElementById("usersList");
+  if (list.length === 0) {
+    listEl.innerHTML = `<p class="empty">لا يوجد نتائج مطابقة</p>`;
+  } else {
+    listEl.innerHTML = list.map(u => `
+      <div class="card" style="cursor:pointer;" onclick="openUserSheet('${escapeHtml(u.id)}')">
+        <div class="card-top">
+          <div>
+            <div class="card-title">${escapeHtml(u.name || "بدون اسم")}</div>
+            <div class="card-id">#${escapeHtml(u.referralId || "—")} · ${u.role === "advertiser" ? "معلن" : "ناشر"}</div>
+          </div>
+          <span class="pill ${u.status === 'flagged' ? 'pill-red' : 'pill-green'}">${u.status === 'flagged' ? 'موقوف' : 'نشط'}</span>
+        </div>
+        <div class="row-line">
+          <span class="k">الرصيد</span>
+          <span class="v" style="color:var(--green);">${fmt(u.balance)} PEPE</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    const activeRole = document.querySelector(".filter-btn.active")?.dataset.role || "all";
+    renderSearch(activeRole, e.target.value);
+  });
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const q = document.getElementById("searchInput").value;
+      renderSearch(btn.dataset.role, q);
+    });
+  });
+}
+
+function openUserSheet(uid) {
+  const u = allUsersCache.find(x => x.id === uid);
+  if (!u) return;
+  const content = document.getElementById("userSheetContent");
+  content.innerHTML = `
+    <div style="text-align:center; margin-bottom:16px;">
+      <div class="logo-emoji" style="margin:0 auto 10px;">${u.role === 'advertiser' ? '📣' : '📡'}</div>
+      <div class="card-title" style="font-size:16px;">${escapeHtml(u.name || "بدون اسم")}</div>
+      <div class="card-id">#${escapeHtml(u.referralId || "—")}</div>
+    </div>
+    <div class="row-line"><span class="k">البريد</span><span class="v" style="direction:ltr;">${escapeHtml(u.email || "—")}</span></div>
+    <div class="row-line"><span class="k">الدور</span><span class="v">${u.role === 'advertiser' ? 'معلن' : 'ناشر'}</span></div>
+    <div class="row-line"><span class="k">Binance ID</span><span class="v" dir="ltr">${escapeHtml(u.binanceId || "—")}</span></div>
+    <div class="row-line"><span class="k">الرصيد</span><span class="v" style="color:var(--green);">${fmt(u.balance)} PEPE</span></div>
+    <div class="row-line"><span class="k">الزيارات المكتملة</span><span class="v">${fmt(u.visitsCompleted)}</span></div>
+    <div class="row-line"><span class="k">زيارات السيرف</span><span class="v">${fmt(u.surfVisitsCompleted)}</span></div>
+    <div class="row-line"><span class="k">عدد الإحالات</span><span class="v">${fmt(u.referralsCount)}</span></div>
+    <div class="row-line"><span class="k">أحاله</span><span class="v">${escapeHtml(u.referredBy || "—")}</span></div>
+    <div class="row-line"><span class="k">الحالة</span><span class="v">${u.status === 'flagged' ? '🚩 موقوف' : '✅ نشط'}</span></div>
+
+    <div class="btn-row" style="margin-top:16px;">
+      ${u.status === 'flagged'
+        ? `<button class="btn-sm btn-confirm" style="flex:1;" onclick="toggleUserStatus('${escapeHtml(u.id)}','active')">✓ إعادة التفعيل</button>`
+        : `<button class="btn-sm btn-reject" style="flex:1;" onclick="toggleUserStatus('${escapeHtml(u.id)}','flagged')">🚩 إيقاف الحساب</button>`
+      }
+    </div>
+  `;
+  document.getElementById("userSheetOverlay").classList.add("open");
+}
+function closeUserSheet() {
+  document.getElementById("userSheetOverlay").classList.remove("open");
+}
+async function toggleUserStatus(uid, newStatus) {
+  try {
+    await restPatchDoc(`users/${uid}`, { status: newStatus }, ["status"]);
+    showToast(newStatus === "flagged" ? "تم إيقاف الحساب" : "تم إعادة تفعيل الحساب", "ok");
+    closeUserSheet();
+    await loadSearch();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+/* ================= WITHDRAWALS ================= */
+async function loadWithdrawals(filter = "pending") {
+  const el = document.getElementById("pageWithdrawals");
+  el.innerHTML = `<div class="loader">جارٍ التحميل...</div>`;
+  try {
+    const items = await restListCollection("withdrawals");
+    renderWithdrawals(items, filter);
+  } catch (e) {
+    el.innerHTML = `<div class="page"><div class="error-box">${escapeHtml(e.message)}</div></div>`;
+  }
+}
+function renderWithdrawals(items, filter) {
+  const el = document.getElementById("pageWithdrawals");
+  const filtered = filter === "all" ? items : items.filter(w => w.status === filter);
+  filtered.sort((a,b) => new Date(b.requestedAt||0) - new Date(a.requestedAt||0));
+
+  el.innerHTML = `
+    <div class="page" style="padding-top:8px;">
+      <h1>طلبات السحب</h1>
+      <p class="sub">راجع وأكّد عمليات الدفع اليدوية عبر Binance</p>
+      <div class="filters">
+        <button class="filter-btn wd-filter ${filter==='pending'?'active':''}" data-f="pending">قيد الانتظار</button>
+        <button class="filter-btn wd-filter ${filter==='completed'?'active':''}" data-f="completed">مكتملة</button>
+        <button class="filter-btn wd-filter ${filter==='all'?'active':''}" data-f="all">الكل</button>
+      </div>
+      <div id="wdList"></div>
+    </div>
+  `;
+  const listEl = document.getElementById("wdList");
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<p class="empty">لا توجد طلبات في هذا التصنيف</p>`;
+  } else {
+    listEl.innerHTML = filtered.map(w => `
+      <div class="card">
+        <div class="card-top">
+          <div>
+            <div class="card-title">${escapeHtml(w.name || "—")}</div>
+            <div class="card-id">#${escapeHtml(w.referralId || "—")} · ${timeAgo(w.requestedAt)}</div>
+          </div>
+          <span class="pill ${w.status === 'pending' ? 'pill-amber' : 'pill-green'}">${w.status === 'pending' ? 'قيد الانتظار' : 'مكتمل'}</span>
+        </div>
+        <div class="row-line">
+          <span class="k">Binance ID</span>
+          <span class="v" dir="ltr">${escapeHtml(w.binanceId || "—")}</span>
+        </div>
+        <div class="amount-row">
+          <span class="amount">${fmt(w.amount)} PEPE</span>
+          ${w.status === 'pending'
+            ? `<button class="btn-sm btn-confirm" onclick="confirmWithdrawal('${escapeHtml(w.id)}')">✓ تأكيد الدفع</button>`
+            : `<span class="pill pill-default">✓ تم الدفع</span>`
+          }
+        </div>
+      </div>
+    `).join("");
+  }
+  document.querySelectorAll(".wd-filter").forEach(btn => {
+    btn.addEventListener("click", () => loadWithdrawals(btn.dataset.f));
+  });
+}
+async function confirmWithdrawal(id) {
+  try {
+    await restPatchDoc(`withdrawals/${id}`, { status: "completed" }, ["status"]);
+    showToast("تم تأكيد الدفع بنجاح", "ok");
+    await loadWithdrawals("pending");
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+/* ================= CAMPAIGNS + PAYMENT NOTICES ================= */
+async function loadCampaigns() {
+  const el = document.getElementById("pageCampaigns");
+  el.innerHTML = `<div class="loader">جارٍ التحميل...</div>`;
+  try {
+    const [notices, campaigns] = await Promise.all([
+      restListCollection("paymentNotices"),
+      restListCollection("campaigns"),
+    ]);
+    renderCampaigns(notices, campaigns);
+  } catch (e) {
+    el.innerHTML = `<div class="page"><div class="error-box">${escapeHtml(e.message)}</div></div>`;
+  }
+}
+function renderCampaigns(notices, campaigns) {
+  const el = document.getElementById("pageCampaigns");
+  const pending = notices.filter(n => n.status === "pending");
+  const campaignById = Object.fromEntries(campaigns.map(c => [c.id, c]));
+
+  el.innerHTML = `
+    <div class="page" style="padding-top:8px;">
+      <h1>إشعارات الدفع والحملات</h1>
+      <p class="sub">تحقق من استلام الدفع على Binance ID: <span class="mono" style="color:#fff;" dir="ltr">481728099</span> قبل التفعيل</p>
+      <div id="campaignsList"></div>
+    </div>
+  `;
+  const listEl = document.getElementById("campaignsList");
+  if (pending.length === 0) {
+    listEl.innerHTML = `<p class="empty">لا توجد حملات بانتظار المراجعة</p>`;
+  } else {
+    listEl.innerHTML = pending.map(n => {
+      const camp = campaignById[n.campaignId];
+      return `
+        <div class="card">
+          <div class="card-top">
+            <div>
+              <div class="card-title">${escapeHtml(n.advertiserName || "—")}</div>
+              <div class="card-id" dir="ltr">${escapeHtml(camp?.url || "—")}</div>
+            </div>
+            <span class="amount" style="font-size:16px;">$${Number(n.amount || 0).toFixed(2)}</span>
+          </div>
+          <div class="row-line">
+            <span class="k">معرّف الدافع (Binance)</span>
+            <span class="v" dir="ltr">${escapeHtml(n.payerBinanceId || "—")}</span>
+          </div>
+          <div class="amount-row">
+            <span class="pill pill-teal">${escapeHtml(n.tierLabel || "—")}</span>
+            <div class="btn-row" style="margin-top:0;">
+              <button class="btn-sm btn-reject" onclick="rejectNotice('${escapeHtml(n.id)}')">✕ رفض</button>
+              <button class="btn-sm btn-confirm" onclick="confirmNotice('${escapeHtml(n.id)}','${escapeHtml(n.campaignId)}')">✓ تأكيد وتفعيل</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+}
+async function confirmNotice(noticeId, campaignId) {
+  try {
+    await restPatchDoc(`paymentNotices/${noticeId}`, { status: "confirmed" }, ["status"]);
+    await restPatchDoc(`campaigns/${campaignId}`, { status: "active" }, ["status"]);
+    showToast("تم تفعيل الحملة بنجاح", "ok");
+    await loadCampaigns();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+async function rejectNotice(noticeId) {
+  try {
+    await restPatchDoc(`paymentNotices/${noticeId}`, { status: "rejected" }, ["status"]);
+    showToast("تم رفض إشعار الدفع", "ok");
+    await loadCampaigns();
+  } catch (e) {
+    showToast(e.message, "err");
+  }
+}
+
+/* ================= INIT ================= */
+document.getElementById("loginPass").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") doLogin();
+});
+</script>
+</body>
+</html>
