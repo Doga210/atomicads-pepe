@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AtomicAds - جاري التصفح</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: sans-serif; overflow: hidden; }
+  #overlay {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: #0B0F0D; border-bottom: 2px solid #FFD400;
+    padding: 10px 16px; z-index: 999999;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #counter { color: #fff; font-family: monospace; font-size: 18px; font-weight: bold; margin-bottom: 8px; }
+  #track { position: relative; width: 100%; height: 10px; background: #1D2620; border-radius: 999px; overflow: visible; }
+  #barfill { height: 100%; background: #FFD400; border-radius: 999px; width: 0%; transition: width 1s linear; }
+  #frog { position: absolute; top: -12px; left: -14px; font-size: 24px; transition: left 1s linear; }
+  #frame-container { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; }
+  iframe { width: 100%; height: 100%; border: none; }
+  #blocked-msg {
+    position: fixed; top: 64px; left: 0; right: 0; bottom: 0;
+    display: none; align-items: center; justify-content: center;
+    color: #7C9186; font-size: 14px; text-align: center; padding: 20px;
+    background: #0B0F0D;
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/eruda"></script><script>eruda.init();</script></head>
+<body>
+
+<div id="overlay">
+  <div id="counter">0s</div>
+  <div id="track">
+    <div id="barfill"></div>
+    <span id="frog">🐸</span>
+  </div>
+</div>
+
+<div id="frame-container">
+  <iframe id="surf-frame" src="about:blank"></iframe>
+</div>
+<div id="blocked-msg">تعذر عرض هذا الموقع داخل الإطار، جاري الانتقال للرابط التالي...</div>
+
+<script>
+  const DURATION = 15;
+  let links = [];
+  let idx = 0;
+  let seconds = 0;
+  let timerId = null;
+
+  function loadLinks() {
+    try {
+      const raw = localStorage.getItem('atomicads_surf_links');
+      links = JSON.parse(raw) || [];
+    } catch (e) {
+      links = [];
+    }
+  }
+
+  function showLink() {
+    if (links.length === 0) return;
+    const link = links[idx % links.length];
+    document.getElementById('surf-frame').src = link.url;
+    document.getElementById('blocked-msg').style.display = 'none';
+    document.getElementById('surf-frame').style.display = 'block';
+    seconds = 0;
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById('counter').innerText = seconds + 's';
+    const progress = (seconds / DURATION) * 100;
+    document.getElementById('barfill').style.width = progress + '%';
+    document.getElementById('frog').style.left = 'calc(' + progress + '% - 14px)';
+  }
+
+  function tick() {
+    seconds++;
+    updateUI();
+    if (seconds >= DURATION) {
+      // notify parent that this link finished
+      if (window.opener) {
+        console.log("BRIDGE: sending tick", idx, "opener exists:", !!window.opener); window.opener && window.opener.postMessage({ type: "atomicads_surf_tick", linkIndex: idx }, "*");
+      }
+      idx++;
+      showLink();
+    }
+  }
+
+  window.addEventListener('load', () => {
+    loadLinks();
+    showLink();
+    timerId = setInterval(tick, 1000);
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'atomicads_surf_stop') {
+      window.close();
+    }
+  });
+</script>
+
+</body>
+</html>
