@@ -12,8 +12,8 @@ function shuffleArray(arr) {
   return a;
 }
 
-export async function getActiveSurfLinks() {
-  const links = await restListCollection("surfLinks");
+export async function getActiveSurfLinks(idToken) {
+  const links = await restListCollection("surfLinks", idToken);
   const active = links.filter((l) => l.active === true);
   return shuffleArray(active);
 }

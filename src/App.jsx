@@ -251,14 +251,14 @@ function SurfScreen({ balance, setBalance, onEarn, userUid, idToken }) {
   const windowRef = useRef(null);
 
   useEffect(() => {
-    getActiveSurfLinks().then((links) => {
+    getActiveSurfLinks(idToken).then((links) => {
       setQueue(links);
       setLoadingLinks(false);
     }).catch((err) => {
       console.error("فشل تحميل الروابط:", err);
       setLoadingLinks(false);
     });
-  }, []);
+  }, [idToken]);
 
   const current = queue[idx % queue.length];
   const DURATION = 15;
