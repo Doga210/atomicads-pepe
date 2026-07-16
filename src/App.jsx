@@ -264,13 +264,21 @@ function SurfScreen({ balance, setBalance, onEarn, userUid, idToken }) {
   const DURATION = 15;
 
   const openRealTab = useCallback((url) => {
+    if (window.Telegram?.WebApp?.openLink) {
+      try {
+        window.Telegram.WebApp.openLink(url, { try_instant_view: false });
+        return;
+      } catch (e) {
+        console.error("فشل فتح الرابط عبر Telegram WebApp:", e);
+      }
+    }
     try {
       if (windowRef.current && !windowRef.current.closed) {
         windowRef.current.close();
       }
       windowRef.current = window.open(url, "atomicads_surf_tab");
     } catch (e) {
-      /* popup blocked - silently continue */
+      console.error("فشل فتح التبويب:", e);
     }
   }, []);
 
